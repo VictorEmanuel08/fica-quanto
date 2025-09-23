@@ -9,6 +9,7 @@ import { Eye, EyeOff, Mail, Lock, AlertCircle } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { ForgotPassword } from "./ForgotPassword";
 
 export function EmailLoginForm() {
   const [email, setEmail] = useState("");
@@ -16,6 +17,7 @@ export function EmailLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
   const handleEmailLogin = async (e) => {
     e.preventDefault();
@@ -54,76 +56,89 @@ export function EmailLoginForm() {
   };
 
   return (
-    <form onSubmit={handleEmailLogin} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="email"
-            type="email"
-            placeholder="seu@email.com"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError("");
-            }}
-            className="pl-10"
-            required
-          />
+    <>
+      <form onSubmit={handleEmailLogin} className="space-y-4">
+        {/* E-MAIL */}
+        <div className="space-y-2">
+          <Label htmlFor="email">E-mail</Label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="email"
+              type="email"
+              placeholder="seu@email.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
+              className="pl-10"
+              required
+            />
+          </div>
         </div>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="password">Senha</Label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            placeholder="Sua senha"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError("");
-            }}
-            className="pl-10 pr-10"
-            required
-          />
-          <Button
+
+        {/* SENHA */}
+        <div className="space-y-2">
+          <Label htmlFor="password">Senha</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Sua senha"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError("");
+              }}
+              className="pl-10 pr-10"
+              required
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4 text-muted-foreground" />
+              ) : (
+                <Eye className="h-4 w-4 text-muted-foreground" />
+              )}
+            </Button>
+          </div>
+        </div>
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? "Entrando..." : "Entrar"}
+        </Button>
+        <div className="text-center space-y-2 text-sm">
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-            onClick={() => setShowPassword(!showPassword)}
+            onClick={() => setIsForgotPasswordOpen(true)}
+            className="cursor-pointer text-primary hover:underline text-sm"
           >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4 text-muted-foreground" />
-            ) : (
-              <Eye className="h-4 w-4 text-muted-foreground" />
-            )}
-          </Button>
+            Esqueceu sua senha?
+          </button>
+          <p className="text-muted-foreground">
+            Não tem uma conta?{" "}
+            <Link to="/cadastro" className="text-primary hover:underline">
+              Cadastre-se
+            </Link>
+          </p>
         </div>
-      </div>
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Entrando..." : "Entrar"}
-      </Button>
-      <div className="text-center space-y-2 text-sm">
-        <Link to="/esqueci-senha" className="text-primary hover:underline">
-          Esqueceu sua senha?
-        </Link>
-        <p className="text-muted-foreground">
-          Não tem uma conta?{" "}
-          <Link to="/cadastro" className="text-primary hover:underline">
-            Cadastre-se
-          </Link>
-        </p>
-      </div>
-    </form>
+      </form>
+      <ForgotPassword
+        isOpen={isForgotPasswordOpen}
+        setIsOpen={setIsForgotPasswordOpen}
+      />
+    </>
   );
 }

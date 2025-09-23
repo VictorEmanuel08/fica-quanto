@@ -1,5 +1,6 @@
 // src/pages/register/index.jsx
 import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../context/UserContext";
 
@@ -32,7 +33,7 @@ export function Register() {
   if (isLoadingAuth) {
     return (
       <div className="flex h-screen items-center justify-center">
-        Carregando...
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }

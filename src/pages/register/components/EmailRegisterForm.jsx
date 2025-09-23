@@ -1,5 +1,5 @@
 // src/pages/register/components/EmailRegisterForm.jsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 // Componentes UI
@@ -18,7 +18,16 @@ import {
   User,
   AlertCircle,
   Camera,
+  X,
 } from "lucide-react";
+
+// Modal
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // Firebase (adicionado Storage e suas funções)
 import { auth, db, storage } from "@/lib/firebase";
@@ -38,7 +47,9 @@ export function EmailRegisterForm() {
 
   const [profilePic, setProfilePic] = useState(null);
   const [profilePicPreview, setProfilePicPreview] = useState(null);
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
 
+  // Valida e define a imagem de perfil selecionada
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file && file.type.startsWith("image/")) {
@@ -52,6 +63,25 @@ export function EmailRegisterForm() {
     }
   };
 
+  // Remove a foto de perfil e revoga a URL do objeto para liberar memória
+  const handleRemoveProfilePic = () => {
+    setProfilePic(null);
+    if (profilePicPreview) {
+      URL.revokeObjectURL(profilePicPreview);
+    }
+    setProfilePicPreview(null);
+  };
+
+  // Limpa a URL do objeto quando o componente é desmontado ou quando a imagem é alterada
+  useEffect(() => {
+    return () => {
+      if (profilePicPreview) {
+        URL.revokeObjectURL(profilePicPreview);
+      }
+    };
+  }, [profilePicPreview]);
+
+  // Função para registrar o usuário com email e senha
   const handleRegister = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -64,6 +94,14 @@ export function EmailRegisterForm() {
     }
     if (password !== confirmPassword) {
       setError("As senhas não coincidem.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Validação do formato do e-mail
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError("Por favor, insira um e-mail válido.");
       setIsSubmitting(false);
       return;
     }
@@ -114,29 +152,56 @@ export function EmailRegisterForm() {
     <form onSubmit={handleRegister} className="space-y-4">
       {/* FOTO DE PERFIL */}
       <div className="space-y-2 flex flex-col items-center">
-        <Label htmlFor="profile-pic" className="cursor-pointer">
-          <Avatar className="w-24 h-24">
-            <AvatarImage
-              className="object-cover rounded-full border border-muted"
-              src={profilePicPreview}
-              alt="Prévia da foto de perfil"
-            />
-            <AvatarFallback className="bg-muted">
-              <Camera className="w-8 h-8 text-muted-foreground" />
-            </AvatarFallback>
-          </Avatar>
-        </Label>
-        <Label
-          htmlFor="profile-pic"
-          className="text-sm text-primary hover:underline cursor-pointer"
-        >
-          Adicionar foto de perfil
-        </Label>
+        <div className="relative group">
+          {profilePicPreview ? (
+            <>
+              <Avatar
+                className="w-24 h-24 cursor-pointer"
+                onClick={() => setIsImageViewerOpen(true)}
+              >
+                <AvatarImage
+                  className="object-cover rounded-full border border-muted"
+                  src={profilePicPreview}
+                  alt="Prévia da foto de perfil"
+                />
+                <AvatarFallback className="bg-muted">
+                  <User className="w-8 h-8 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                className="absolute -top-2 -right-2 h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={handleRemoveProfilePic}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </>
+          ) : (
+            <Label htmlFor="profile-pic" className="cursor-pointer">
+              <Avatar className="w-24 h-24">
+                <AvatarFallback className="bg-muted">
+                  <Camera className="w-8 h-8 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+            </Label>
+          )}
+        </div>
+        {!profilePicPreview && (
+          <Label
+            htmlFor="profile-pic"
+            className="text-sm text-primary hover:underline cursor-pointer"
+          >
+            Adicionar foto de perfil
+          </Label>
+        )}
         <Input
           id="profile-pic"
           type="file"
           accept="image/*"
           onChange={handleFileChange}
+          onClick={(e) => (e.target.value = null)}
           className="hidden"
         />
       </div>
@@ -151,14 +216,17 @@ export function EmailRegisterForm() {
             type="text"
             placeholder="Seu nome"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (error) setError("");
+            }}
             className="pl-10"
             required
           />
         </div>
       </div>
 
-      {/* EMAIL */}
+      {/* E-MAIL */}
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
         <div className="relative">
@@ -168,7 +236,10 @@ export function EmailRegisterForm() {
             type="email"
             placeholder="seu@email.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError("");
+            }}
             className="pl-10"
             required
           />
@@ -185,7 +256,10 @@ export function EmailRegisterForm() {
             type={showPassword ? "text" : "password"}
             placeholder="Mínimo 6 caracteres"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError("");
+            }}
             className="pl-10 pr-10"
             required
           />
@@ -215,7 +289,10 @@ export function EmailRegisterForm() {
             type={showConfirmPassword ? "text" : "password"}
             placeholder="Digite a senha novamente"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              if (error) setError("");
+            }}
             className="pl-10 pr-10"
             required
           />
@@ -252,6 +329,18 @@ export function EmailRegisterForm() {
           </Link>
         </p>
       </div>
+      <Dialog open={isImageViewerOpen} onOpenChange={setIsImageViewerOpen}>
+        <DialogContent className="w-md p-0 border-0 rounded-lg">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Visualizar Foto de Perfil</DialogTitle>
+          </DialogHeader>
+          <img
+            src={profilePicPreview}
+            alt="Foto de perfil"
+            className="w-full h-full object-contain"
+          />
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
