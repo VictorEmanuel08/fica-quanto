@@ -20,7 +20,7 @@ import {
 // Ícones
 import { AlertCircle, CheckCircle, Loader2, Mail } from "lucide-react";
 
-export function ForgotPasswordModal({ isOpen, setIsOpen }) {
+export function ResetPassword({ isOpen, setIsOpen }) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
